@@ -4,6 +4,7 @@ import {
   fetchAttendanceSummary,
 } from "../api/attendanceApi";
 import { SyllabusReadinessCard } from "../components/SyllabusReadinessCard";
+import { MistakeRetryDrawer } from "../components/MistakeRetryDrawer";
 import {
   AppShell,
   KpiStrip,
@@ -35,6 +36,9 @@ export function StudentPortal({
   const [attendanceError, setAttendanceError] = useState<string | null>(null);
   const [savedOffline, setSavedOffline] = useState<Record<string, boolean>>({});
   const [flaggedDoubts, setFlaggedDoubts] = useState<string[]>([]);
+  const [retryOpen, setRetryOpen] = useState(false);
+  const [resolvedCount, setResolvedCount] = useState(0);
+  const [syllabusVersion, setSyllabusVersion] = useState(0);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -185,7 +189,7 @@ export function StudentPortal({
       {tab === "learn" && (
         <>
           <div style={{ fontSize: 19, fontWeight: 800 }}>Syllabus & Offline Study Packs</div>
-          <SyllabusReadinessCard defaultStandard={10} />
+          <SyllabusReadinessCard key={syllabusVersion} defaultStandard={10} />
 
           <ResourceRow
             eyebrow="Mathematics ? PDF Note"
@@ -225,7 +229,7 @@ export function StudentPortal({
             <button
               type="button"
               className="c360-btn-primary"
-              onClick={() => showToast("Opening Mistake Retry Drill (6 Qs)...")}
+              onClick={() => setRetryOpen(true)}
             >
               Start Mistake Retry
             </button>
