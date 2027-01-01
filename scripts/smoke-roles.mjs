@@ -1,7 +1,42 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
+async function assertServiceReachable(label, urls, timeoutMs = 2500) {
+  const list = Array.isArray(urls) ? urls : [urls];
+  let lastErr = null;
+
+  for (const target of list) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(target, { method: "GET", signal: controller.signal });
+      clearTimeout(timer);
+      if (res.status < 500) return;
+      lastErr = new Error(`HTTP ${res.status} from ${target}`);
+    } catch (err) {
+      clearTimeout(timer);
+      lastErr = err;
+    }
+  }
+
+  const reason = lastErr instanceof Error ? lastErr.message : String(lastErr || "unreachable");
+  throw new Error(
+    `Preflight failed: ${label} is not reachable (${list.join(", ")}) - ${reason}. Start the service and retry.`
+  );
+}
+
+async function assertSmokePrerequisites({ webUrl, apiBase }) {
+  await assertServiceReachable("Web server", [webUrl]);
+  await assertServiceReachable("API server", [
+    `${apiBase.replace(/\/$/, "")}/api/v1/health`,
+    `${apiBase.replace(/\/$/, "")}/health`,
+    apiBase,
+  ]);
+}
+
+
 const BASE_URL = process.env.C360_WEB_URL || "http://localhost:5173";
+const API_BASE = process.env.VITE_API_URL || "http://127.0.0.1:4000";
 
 const ROLES = [
   {
@@ -66,6 +101,7 @@ async function verifyRole(browser, role) {
 }
 
 async function run() {
+  await assertSmokePrerequisites({ webUrl: BASE_URL, apiBase: API_BASE });
   const browser = await chromium.launch({ headless: true });
   try {
     for (const role of ROLES) {

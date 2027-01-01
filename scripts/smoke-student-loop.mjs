@@ -1,5 +1,39 @@
 import { chromium } from "playwright";
 
+async function assertServiceReachable(label, urls, timeoutMs = 2500) {
+  const list = Array.isArray(urls) ? urls : [urls];
+  let lastErr = null;
+
+  for (const target of list) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(target, { method: "GET", signal: controller.signal });
+      clearTimeout(timer);
+      if (res.status < 500) return;
+      lastErr = new Error(`HTTP ${res.status} from ${target}`);
+    } catch (err) {
+      clearTimeout(timer);
+      lastErr = err;
+    }
+  }
+
+  const reason = lastErr instanceof Error ? lastErr.message : String(lastErr || "unreachable");
+  throw new Error(
+    `Preflight failed: ${label} is not reachable (${list.join(", ")}) - ${reason}. Start the service and retry.`
+  );
+}
+
+async function assertSmokePrerequisites({ webUrl, apiBase }) {
+  await assertServiceReachable("Web server", [webUrl]);
+  await assertServiceReachable("API server", [
+    `${apiBase.replace(/\/$/, "")}/api/v1/health`,
+    `${apiBase.replace(/\/$/, "")}/health`,
+    apiBase,
+  ]);
+}
+
+
 const WEB_URL = process.env.C360_WEB_URL || "http://127.0.0.1:5173";
 const EMAIL = process.env.C360_STUDENT_EMAIL || "student.demo@coaching360.local";
 const PASSWORD = process.env.C360_STUDENT_PASSWORD || "";
