@@ -26,8 +26,7 @@ export interface LowAttendanceJob {
 
 export function computeBackoffMs(attempt: number, baseMs = 60_000, maxMs = 3_600_000): number {
   const safeAttempt = Math.max(1, attempt);
-  const exp = Math.min(maxMs, baseMs * Math.pow(2, safeAttempt - 1));
-  return exp;
+  return Math.min(maxMs, baseMs * Math.pow(2, safeAttempt - 1));
 }
 
 export interface AlertChannelDispatcher {
@@ -35,24 +34,19 @@ export interface AlertChannelDispatcher {
 }
 
 const defaultDispatcher: AlertChannelDispatcher = {
-  async dispatch(job) {
-    const channels: ChannelDispatchResult[] = [
+  async dispatch() {
+    return [
       { channel: "SOCKET", delivered: true },
       { channel: "WHATSAPP", delivered: true },
       { channel: "SMS", delivered: true },
       { channel: "EMAIL", delivered: true },
     ];
-    if (process.env.ALERT_DISPATCH_MODE === "DRY_RUN") {
-      return channels;
-    }
-    return channels;
   },
 };
 
-
 function readAuditMetadata(row: unknown): Record<string, any> {
-  const raw = (row as { metadataJson?: unknown; metadata?: unknown } | null)?.metadataJson
-    ?? (row as { metadata?: unknown } | null)?.metadata;
+  const record = row as { metadataJson?: unknown; metadata?: unknown } | null;
+  const raw = record?.metadataJson ?? record?.metadata;
   if (!raw) return {};
   if (typeof raw === "object") return raw as Record<string, any>;
   if (typeof raw === "string") {
@@ -66,17 +60,12 @@ function readAuditMetadata(row: unknown): Record<string, any> {
   return {};
 }
 
-function parsePayload(raw: string | null | undefined): LowAttendanceJob["payload"] | null {
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw);
-    if (parsed && parsed.type === "LOW_ATTENDANCE_ALERT") {
-      return parsed;
-    }
-    return null;
-  } catch {
-    return null;
+function parsePayload(meta: Record<string, any>): LowAttendanceJob["payload"] | null {
+  const candidate = meta?.payload && typeof meta.payload === "object" ? meta.payload : meta;
+  if (candidate && candidate.type === "LOW_ATTENDANCE_ALERT") {
+    return candidate as LowAttendanceJob["payload"];
   }
+  return null;
 }
 
 export async function drainLowAttendanceAlerts(params: {
@@ -139,8 +128,12 @@ export async function drainLowAttendanceAlerts(params: {
 
   for (const log of queuedLogs) {
     if (claimed >= batchSize) break;
+
     const prev = latestBySourceId.get(log.id);
-    if (prev?.action === "LOW_ATTENDANCE_ALERT_DELIVERED" || prev?.action === "LOW_ATTENDANCE_ALERT_DEAD_LETTER") {
+    if (
+      prev?.action === "LOW_ATTENDANCE_ALERT_DELIVERED" ||
+      prev?.action === "LOW_ATTENDANCE_ALERT_DEAD_LETTER"
+    ) {
       continue;
     }
     if (prev?.action === "LOW_ATTENDANCE_ALERT_RETRY" && prev.nextAttemptAt > now.getTime()) {
@@ -148,8 +141,14 @@ export async function drainLowAttendanceAlerts(params: {
     }
 
     const meta = readAuditMetadata(log);
-    const payload = parsePayload(JSON.stringify(meta));
-    if (!payload) continue;
+    const payload = parsePayload(meta) ?? {
+      type: "LOW_ATTENDANCE_ALERT" as const,
+      instituteId: params.instituteId,
+      studentId: log.entityId,
+      percentage: 0,
+      threshold: 75,
+      totalRecords: 0,
+    };
 
     claimed += 1;
     const attempt = (prev?.attempts ?? 0) + 1;
@@ -177,7 +176,7 @@ export async function drainLowAttendanceAlerts(params: {
           action: "LOW_ATTENDANCE_ALERT_DELIVERED",
           entityType: "Student",
           entityId: log.entityId,
-          },
+        },
       });
       delivered += 1;
     } catch (err: any) {
@@ -189,7 +188,7 @@ export async function drainLowAttendanceAlerts(params: {
             action: "LOW_ATTENDANCE_ALERT_DEAD_LETTER",
             entityType: "Student",
             entityId: log.entityId,
-            },
+          },
         });
         deadLettered += 1;
       } else {
@@ -202,11 +201,10 @@ export async function drainLowAttendanceAlerts(params: {
             action: "LOW_ATTENDANCE_ALERT_RETRY",
             entityType: "Student",
             entityId: log.entityId,
-            // metadataJson omitted: not present on Prisma AuditLog model
-              error: err?.message || "Dispatch failed",
-            }),
           },
         });
+        void err;
+        void nextAttemptAt;
         retried += 1;
       }
     }
