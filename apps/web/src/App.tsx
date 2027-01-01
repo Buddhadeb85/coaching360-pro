@@ -5,6 +5,7 @@ import { BatchesConsole } from "./pages/BatchesConsole";
 import { API_BASE_URL } from "./api/feesApi";
 import { StudentAttendanceCard } from "./components/StudentAttendanceCard";
 import { StudentPortal } from "./pages/StudentPortal";
+import { ParentsPortal } from "./pages/ParentsPortal";
 
 type NavSection = "fees" | "batches" | "attendance";
 
@@ -37,6 +38,11 @@ export function App() {
       : typeof claims?.sub === "string"
       ? claims.sub
       : undefined;
+  const linkedStudentIds = Array.isArray(claims?.linkedStudentIds)
+    ? (claims.linkedStudentIds.filter((x): x is string => typeof x === "string"))
+    : Array.isArray(claims?.studentIds)
+    ? (claims.studentIds.filter((x): x is string => typeof x === "string"))
+    : [];
   const studentName =
     typeof claims?.name === "string"
       ? claims.name
@@ -82,6 +88,18 @@ export function App() {
         token={token}
         studentId={studentId}
         studentName={studentName}
+        onLogout={handleLogout}
+      />
+    );
+  }
+
+  if (token && role === "PARENT") {
+    return (
+      <ParentsPortal
+        token={token}
+        parentId={typeof claims?.sub === "string" ? claims.sub : undefined}
+        parentName={studentName}
+        linkedStudentIds={linkedStudentIds}
         onLogout={handleLogout}
       />
     );
