@@ -49,6 +49,23 @@ const defaultDispatcher: AlertChannelDispatcher = {
   },
 };
 
+
+function readAuditMetadata(row: unknown): Record<string, any> {
+  const raw = (row as { metadataJson?: unknown; metadata?: unknown } | null)?.metadataJson
+    ?? (row as { metadata?: unknown } | null)?.metadata;
+  if (!raw) return {};
+  if (typeof raw === "object") return raw as Record<string, any>;
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return {};
+}
+
 function parsePayload(raw: string | null | undefined): LowAttendanceJob["payload"] | null {
   if (!raw) return null;
   try {
@@ -105,12 +122,7 @@ export async function drainLowAttendanceAlerts(params: {
 
   const latestBySourceId = new Map<string, { action: string; attempts: number; nextAttemptAt: number }>();
   for (const row of existingOutcomes) {
-    let meta: any = {};
-    try {
-      meta = row.metadataJson ? JSON.parse(row.metadataJson) : {};
-    } catch {
-      meta = {};
-    }
+    const meta = readAuditMetadata(row);
     const sourceId = String(meta.sourceAuditId || "");
     if (!sourceId || latestBySourceId.has(sourceId)) continue;
     latestBySourceId.set(sourceId, {
@@ -135,7 +147,8 @@ export async function drainLowAttendanceAlerts(params: {
       continue;
     }
 
-    const payload = parsePayload(log.metadataJson);
+    const meta = readAuditMetadata(log);
+    const payload = parsePayload(JSON.stringify(meta));
     if (!payload) continue;
 
     claimed += 1;
@@ -164,11 +177,7 @@ export async function drainLowAttendanceAlerts(params: {
           action: "LOW_ATTENDANCE_ALERT_DELIVERED",
           entityType: "Student",
           entityId: log.entityId,
-          metadataJson: JSON.stringify({
-            sourceAuditId: log.id,
-            attempts: attempt,
-            channels: results,
-            deliveredAt: now.toISOString(),
+          // metadataJson omitted: not present on Prisma AuditLog model
           }),
         },
       });
@@ -182,11 +191,7 @@ export async function drainLowAttendanceAlerts(params: {
             action: "LOW_ATTENDANCE_ALERT_DEAD_LETTER",
             entityType: "Student",
             entityId: log.entityId,
-            metadataJson: JSON.stringify({
-              sourceAuditId: log.id,
-              attempts: attempt,
-              error: err?.message || "Max attempts reached",
-              failedAt: now.toISOString(),
+            // metadataJson omitted: not present on Prisma AuditLog model
             }),
           },
         });
@@ -201,11 +206,7 @@ export async function drainLowAttendanceAlerts(params: {
             action: "LOW_ATTENDANCE_ALERT_RETRY",
             entityType: "Student",
             entityId: log.entityId,
-            metadataJson: JSON.stringify({
-              sourceAuditId: log.id,
-              attempts: attempt,
-              backoffMs: delayMs,
-              nextAttemptAt: nextAttemptAt.toISOString(),
+            // metadataJson omitted: not present on Prisma AuditLog model
               error: err?.message || "Dispatch failed",
             }),
           },
