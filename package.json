@@ -11,5 +11,8 @@
     "dev:mobile": "npm --workspace=apps/mobile run start",
     "verify": "npm -w apps/api exec -- tsc --noEmit && npm -w apps/api exec -- vitest run && npm -w apps/web exec -- tsc --noEmit && npm -w apps/web run build",
     "verify:ci": "npm -w apps/api exec -- prisma generate && npm run verify"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1"
   }
 }

@@ -1,0 +1,87 @@
+import { chromium } from "playwright";
+
+const WEB_URL = process.env.C360_WEB_URL || "http://127.0.0.1:5173";
+const EMAIL = process.env.C360_STUDENT_EMAIL || "student.demo@coaching360.local";
+const PASSWORD = process.env.C360_STUDENT_PASSWORD || "";
+
+function assert(cond, msg) {
+  if (!cond) throw new Error(`Assertion failed: ${msg}`);
+}
+
+async function run() {
+  const browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const failedRequests = [];
+
+  page.on("requestfailed", (req) => {
+    failedRequests.push(`${req.method()} ${req.url()} -> ${req.failure()?.errorText || "failed"}`);
+  });
+
+  await page.goto(WEB_URL, { waitUntil: "networkidle" });
+
+  // Sign in if the login form is visible (skip if a cached session already lands in StudentPortal)
+  const emailInput = page.locator('input[type="email"]');
+  if (await emailInput.count()) {
+    await emailInput.fill(EMAIL);
+    if (PASSWORD) {
+      await page.locator('input[type="password"]').fill(PASSWORD);
+    }
+    await page.locator('button[type="submit"]').first().click();
+  }
+
+  // 1. Practice tab -> open MistakeRetryDrawer -> answer first question correctly
+  await page.getByRole("button", { name: /Practice/i }).click();
+  await page.getByText(/Retry Weak Concepts (6 Qs)/i).waitFor({ timeout: 10000 });
+
+  await page.getByRole("button", { name: /Start Mistake Retry/i }).click();
+  const drawer = page.getByRole("dialog", { name: /Interactive Mistake Retry Drawer/i });
+  await drawer.waitFor({ timeout: 5000 });
+
+  // err-trig-1 correct answer: "sqrt(2) - 1"
+  await drawer.getByRole("button", { name: /sqrt(2) - 1/i }).click();
+  await drawer.getByRole("button", { name: /Check Answer/i }).click();
+  await drawer.getByText(/Mastered!/i).waitFor({ timeout: 5000 });
+  await drawer.getByRole("button", { name: /Close/i }).click();
+
+  // 2. Verify Learn tab reflects updated syllabus readiness
+  await page.getByRole("button", { name: /Learn/i }).click();
+  const beforeReloadStorage = await page.evaluate(() => ({
+    resolved: JSON.parse(localStorage.getItem("c360_resolved_mistakes_v1") || "[]"),
+    syllabus: JSON.parse(localStorage.getItem("c360_combined_syllabus_v1") || "[]"),
+  }));
+  assert(beforeReloadStorage.resolved.length === 1, "expected 1 resolved mistake in localStorage");
+
+  // 3. Reload persistence check
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /Practice/i }).click();
+  await page.getByText(/Retry Weak Concepts (5 Qs)/i).waitFor({ timeout: 10000 });
+
+  // 4. Reset Mistakes button
+  const resetMistakesBtn = page.getByRole("button", { name: /Reset Mistakes/i });
+  await resetMistakesBtn.click();
+  await page.getByText(/Retry Weak Concepts (6 Qs)/i).waitFor({ timeout: 10000 });
+  assert(await resetMistakesBtn.isDisabled(), "Reset Mistakes should disable at 0 resolved");
+
+  // 5. Reset Syllabus button on Learn tab + persistence after second reload
+  await page.getByRole("button", { name: /Learn/i }).click();
+  await page.getByRole("button", { name: /Reset Syllabus/i }).click();
+  await page.reload({ waitUntil: "networkidle" });
+
+  const afterResetStorage = await page.evaluate(() => ({
+    resolved: JSON.parse(localStorage.getItem("c360_resolved_mistakes_v1") || "[]"),
+    syllabus: JSON.parse(localStorage.getItem("c360_combined_syllabus_v1") || "[]"),
+  }));
+  assert(afterResetStorage.resolved.length === 0, "resolved mistakes should be empty after reset");
+
+  const trigTopic = afterResetStorage.syllabus.find((t) => t.id === "s10-m-trig");
+  assert(trigTopic && trigTopic.openMistakes === 4 && trigTopic.conceptScore === 64, "syllabus seed should be restored");
+  assert(failedRequests.length === 0, `Unexpected failed requests: ${failedRequests.join("; ")}`);
+
+  console.log("PASS: StudentPortal MistakeRetryDrawer, SyllabusReadinessCard, resets, and reload persistence verified.");
+  await browser.close();
+}
+
+run().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
