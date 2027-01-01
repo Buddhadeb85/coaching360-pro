@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "coaching360-pro",
   "private": true,
   "workspaces": [
@@ -8,6 +8,7 @@
   "scripts": {
     "dev:api": "npm --workspace=apps/api run dev",
     "dev:web": "npm --workspace=apps/web-admin run dev",
-    "dev:mobile": "npm --workspace=apps/mobile run start"
+    "dev:mobile": "npm --workspace=apps/mobile run start",
+    "verify": "npm -w apps/api exec -- tsc --noEmit && npm -w apps/api exec -- vitest run && npm -w apps/web exec -- tsc --noEmit && npm -w apps/web run build"
   }
 }
