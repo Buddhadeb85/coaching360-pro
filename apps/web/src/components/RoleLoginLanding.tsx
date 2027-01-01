@@ -10,7 +10,7 @@ export interface RoleCredentialPreset {
   portalTarget: string;
   email: string;
   passwordHint: string;
-  badgeTone: "indigo" | "emerald" | "slate";
+  badgeTone: "indigo" | "emerald" | "danger" | "slate";
   perks: string[];
 }
 
@@ -185,7 +185,7 @@ export function RoleLoginLanding({
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
                     <strong style={{ fontSize: 12 }}>{preset.label}</strong>
-                    <StatusPill label={preset.portalTarget} tone={preset.badgeTone === "emerald" ? "emerald" : "indigo"} />
+                    <StatusPill label={preset.portalTarget} tone={preset.badgeTone} />
                   </div>
                   <div style={{ fontSize: 10, color: "var(--c360-muted)", marginTop: 4 }}>{preset.subtitle}</div>
                 </button>
