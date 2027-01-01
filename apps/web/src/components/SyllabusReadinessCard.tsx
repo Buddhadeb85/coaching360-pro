@@ -77,6 +77,16 @@ export function SyllabusReadinessCard({
     );
   };
 
+  const handleResetSyllabus = () => {
+    const fresh = COMBINED_SYLLABUS_SEED.map((item) => ({ ...item, boards: [...item.boards], examTags: [...item.examTags] }));
+    setTopics(fresh);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div className="c360-card">
@@ -87,7 +97,10 @@ export function SyllabusReadinessCard({
               Board-aligned (CBSE/ICSE/State) + Competitive Foundation
             </div>
           </div>
-          <StatusPill label={`${metrics.combinedReadiness}% Index`} tone="indigo" />
+          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <StatusPill label={`${metrics.combinedReadiness}% Index`} tone="indigo" />
+            <button type="button" className="c360-btn-soft" onClick={handleResetSyllabus}>Reset Syllabus</button>
+          </div>
         </div>
 
         <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
