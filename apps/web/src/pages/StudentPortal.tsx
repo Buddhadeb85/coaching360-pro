@@ -54,6 +54,17 @@ export function StudentPortal({
     window.setTimeout(() => setToast(null), 2200);
   };
 
+  const handleResetMistakes = () => {
+    try {
+      localStorage.removeItem("c360_resolved_mistakes_v1");
+    } catch {
+      // ignore storage errors
+    }
+    setResolvedCount(0);
+    setSyllabusVersion((v) => v + 1);
+    showToast("Resolved mistakes reset (6 Qs ready)");
+  };
+
   useEffect(() => {
     let cancelled = false;
     setAttendanceError(null);
@@ -235,13 +246,16 @@ export function StudentPortal({
             <p style={{ fontSize: 12, color: "var(--c360-muted)", margin: "6px 0 12px" }}>
               Re-attempt missed MCQs from Trigonometry and Sign Conventions before moving ahead.
             </p>
-            <button
+            <div style={{ display: "flex", gap: 8 }}>
+                <button
               type="button"
               className="c360-btn-primary"
               onClick={() => setRetryOpen(true)}
             >
               Start Mistake Retry
             </button>
+                <button type="button" className="c360-btn-soft" onClick={handleResetMistakes} disabled={resolvedCount === 0}>Reset Mistakes</button>
+              </div>
           </div>
 
           <ResourceRow
