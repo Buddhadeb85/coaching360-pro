@@ -12,7 +12,8 @@
     "verify": "npm -w apps/api exec -- tsc --noEmit && npm -w apps/api exec -- vitest run && npm -w apps/web exec -- tsc --noEmit && npm -w apps/web run build",
     "verify:ci": "npm -w apps/api exec -- prisma generate && npm run verify",
     "test:smoke": "node scripts/smoke-student-loop.mjs",
-    "test:smoke:roles": "node scripts/smoke-roles.mjs"
+    "test:smoke:roles": "node scripts/smoke-roles.mjs",
+    "test:smoke:all": "node scripts/smoke-student-loop.mjs && node scripts/smoke-roles.mjs"
   },
   "devDependencies": {
     "playwright": "^1.66.1"
