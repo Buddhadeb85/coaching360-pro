@@ -9,6 +9,7 @@
     "dev:api": "npm --workspace=apps/api run dev",
     "dev:web": "npm --workspace=apps/web-admin run dev",
     "dev:mobile": "npm --workspace=apps/mobile run start",
-    "verify": "npm -w apps/api exec -- tsc --noEmit && npm -w apps/api exec -- vitest run && npm -w apps/web exec -- tsc --noEmit && npm -w apps/web run build"
+    "verify": "npm -w apps/api exec -- tsc --noEmit && npm -w apps/api exec -- vitest run && npm -w apps/web exec -- tsc --noEmit && npm -w apps/web run build",
+    "verify:ci": "npm -w apps/api exec -- prisma generate && npm run verify"
   }
 }
