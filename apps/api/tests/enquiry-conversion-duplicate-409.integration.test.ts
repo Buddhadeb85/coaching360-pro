@@ -23,6 +23,25 @@ function signTestJwt(payload: Record<string, unknown>, secret: string): string {
   return `${header}.${body}.${sig}`;
 }
 
+
+function createTxProxy<T extends Record<string, any>>(base: T): T {
+  return new Proxy(base, {
+    get(target, prop: string) {
+      if (prop in target) return target[prop];
+      const stub = {
+        findFirst: vi.fn().mockResolvedValue(null),
+        findUnique: vi.fn().mockResolvedValue(null),
+        findMany: vi.fn().mockResolvedValue([]),
+        create: vi.fn().mockResolvedValue({ id: `stub_${prop}_1` }),
+        update: vi.fn().mockResolvedValue({ id: `stub_${prop}_1` }),
+        upsert: vi.fn().mockResolvedValue({ id: `stub_${prop}_1` }),
+      };
+      (target as Record<string, any>)[prop] = stub;
+      return stub;
+    },
+  });
+}
+
 function decodeTestJwtPayload(authHeader?: string): Record<string, unknown> | null {
   if (!authHeader || !authHeader.startsWith("Bearer ")) return null;
   const parts = authHeader.slice(7).split(".");
@@ -131,8 +150,9 @@ describe("COACHING360 PRO - Enquiry Conversion 409 DUPLICATE_STUDENT Integration
       phone: "919609094724",
       status: "NEW",
     } as never);
+    const proxiedTx = createTxProxy(tx);
     vi.spyOn(prisma, "$transaction").mockImplementation(
-      (async (cb: (client: typeof tx) => Promise<any>) => cb(tx)) as never
+      (async (cb: (client: typeof proxiedTx) => Promise<any>) => cb(proxiedTx)) as never
     );
 
     const adminToken = signTestJwt(
@@ -194,8 +214,9 @@ describe("COACHING360 PRO - Enquiry Conversion 409 DUPLICATE_STUDENT Integration
       phone: "919609094724",
       status: "NEW",
     } as never);
+    const proxiedTx = createTxProxy(tx);
     vi.spyOn(prisma, "$transaction").mockImplementation(
-      (async (cb: (client: typeof tx) => Promise<any>) => cb(tx)) as never
+      (async (cb: (client: typeof proxiedTx) => Promise<any>) => cb(proxiedTx)) as never
     );
 
     const adminToken = signTestJwt(
