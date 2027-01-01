@@ -177,9 +177,7 @@ export async function drainLowAttendanceAlerts(params: {
           action: "LOW_ATTENDANCE_ALERT_DELIVERED",
           entityType: "Student",
           entityId: log.entityId,
-          // metadataJson omitted: not present on Prisma AuditLog model
-          }),
-        },
+          },
       });
       delivered += 1;
     } catch (err: any) {
@@ -191,9 +189,7 @@ export async function drainLowAttendanceAlerts(params: {
             action: "LOW_ATTENDANCE_ALERT_DEAD_LETTER",
             entityType: "Student",
             entityId: log.entityId,
-            // metadataJson omitted: not present on Prisma AuditLog model
-            }),
-          },
+            },
         });
         deadLettered += 1;
       } else {
