@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { prisma } from '../../config/prisma';
 import { AuthRequest, requireRoles } from '../../middlewares/auth';
+import { assertNoDuplicateStudent } from '../students/studentGuards';
 
 export const admissionsRouter = Router();
 
@@ -71,6 +72,12 @@ admissionsRouter.post(
       });
 
       const code = `STU-${new Date().getFullYear()}-${Date.now().toString().slice(-5)}`;
+      await assertNoDuplicateStudent(tx, {
+        instituteId: req.user!.instituteId,
+        fullName: enquiry.studentName,
+        phone: enquiry.phone,
+        dob: (req.body && req.body.dob) || new Date(0),
+      });
       const student = await tx.student.create({
         data: {
           instituteId: req.user!.instituteId,
