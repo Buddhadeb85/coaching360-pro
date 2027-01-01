@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { AuthRequest, requireRoles } from '../../middlewares/auth';
+import { enqueueLowAttendanceAlerts } from "./lowAttendanceAlertService";
 
 export const attendanceRouter = Router();
 
