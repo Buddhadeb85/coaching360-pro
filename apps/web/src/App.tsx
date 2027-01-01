@@ -10,6 +10,9 @@ interface AuthSession {
   role: PortalRole;
   email: string;
   name?: string;
+  studentId?: string | null;
+  studentCode?: string | null;
+  standard?: string | null;
 }
 
 function normalizeRole(raw: unknown, fallback: PortalRole): PortalRole {
@@ -83,7 +86,10 @@ export function App() {
         token: data?.token ?? data?.accessToken,
         role: verifiedRole,
         email: data?.user?.email ?? email,
-        name: data?.user?.name,
+        name: data?.user?.fullName ?? data?.user?.name,
+        studentId: data?.user?.studentId ?? null,
+        studentCode: data?.user?.studentCode ?? null,
+        standard: data?.user?.standard ?? null,
       });
     } catch {
       setErrorMessage("Unable to reach the auth service. Check API (:4000) or try offline mode.");
@@ -130,7 +136,10 @@ export function App() {
         </div>
         <StudentPortal
           token={session.token || "offline-demo-token"}
+          studentId={session.studentId ?? undefined}
           studentName={session.name || session.email}
+          rollCode={session.studentCode ?? undefined}
+          batchLabel={session.standard ? `Standard ${session.standard}` : undefined}
           onLogout={handleLogout}
         />
       </div>

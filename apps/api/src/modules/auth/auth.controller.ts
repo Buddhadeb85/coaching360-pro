@@ -30,6 +30,14 @@ export async function login(req: AuthRequest, res: Response) {
     { expiresIn: '7d' }
   );
 
+  const studentProfile =
+    user.role === 'STUDENT'
+      ? await prisma.student.findFirst({
+          where: { userId: user.id, instituteId: user.instituteId, deletedAt: null },
+          select: { id: true, studentCode: true, standard: true },
+        })
+      : null;
+
   return res.json({
     token,
     user: {
@@ -39,6 +47,9 @@ export async function login(req: AuthRequest, res: Response) {
       role: user.role,
       instituteId: user.instituteId,
       branchId: user.branchId,
+          studentId: studentProfile?.id ?? null,
+      studentCode: studentProfile?.studentCode ?? null,
+      standard: studentProfile?.standard ?? null,
     },
   });
 }
@@ -57,5 +68,20 @@ export async function me(req: AuthRequest, res: Response) {
     },
   });
   if (!user) return res.status(404).json({ error: 'User not found.' });
-  return res.json({ user });
+  const studentProfile =
+    user.role === 'STUDENT'
+      ? await prisma.student.findFirst({
+          where: { userId: user.id, instituteId: user.instituteId, deletedAt: null },
+          select: { id: true, studentCode: true, standard: true },
+        })
+      : null;
+
+  return res.json({
+    user: {
+      ...user,
+      studentId: studentProfile?.id ?? null,
+      studentCode: studentProfile?.studentCode ?? null,
+      standard: studentProfile?.standard ?? null,
+    },
+  });
 }
