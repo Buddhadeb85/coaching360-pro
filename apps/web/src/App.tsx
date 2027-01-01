@@ -4,6 +4,7 @@ import { AttendanceConsole } from "./pages/AttendanceConsole";
 import { BatchesConsole } from "./pages/BatchesConsole";
 import { API_BASE_URL } from "./api/feesApi";
 import { StudentAttendanceCard } from "./components/StudentAttendanceCard";
+import { StudentPortal } from "./pages/StudentPortal";
 
 type NavSection = "fees" | "batches" | "attendance";
 
@@ -13,8 +14,35 @@ const NAV_ITEMS: Array<{ id: NavSection; label: string; badge?: string }> = [
   { id: "attendance", label: "Attendance" },
 ];
 
+
+function parseJwtClaims(token: string): Record<string, unknown> | null {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+    return JSON.parse(atob(padded));
+  } catch {
+    return null;
+  }
+}
+
 export function App() {
   const [token, setToken] = useState<string>(() => localStorage.getItem("c360_token") || "");
+  const claims = token ? parseJwtClaims(token) : null;
+  const role = typeof claims?.role === "string" ? claims.role.toUpperCase() : "";
+  const studentId =
+    typeof claims?.studentId === "string"
+      ? claims.studentId
+      : typeof claims?.sub === "string"
+      ? claims.sub
+      : undefined;
+  const studentName =
+    typeof claims?.name === "string"
+      ? claims.name
+      : typeof claims?.email === "string"
+      ? claims.email
+      : undefined;
   const [activeNav, setActiveNav] = useState<NavSection>("fees");
   const [email, setEmail] = useState("owner@coaching360.local");
   const [password, setPassword] = useState("Owner@1234");
@@ -47,6 +75,17 @@ export function App() {
     setToken("");
     setActiveNav("fees");
   };
+
+  if (token && role === "STUDENT") {
+    return (
+      <StudentPortal
+        token={token}
+        studentId={studentId}
+        studentName={studentName}
+        onLogout={handleLogout}
+      />
+    );
+  }
 
   if (!token) {
     return (
