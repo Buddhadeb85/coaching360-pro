@@ -1,0 +1,13 @@
+﻿{
+  "name": "coaching360-pro",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace=apps/api run dev",
+    "dev:web": "npm --workspace=apps/web-admin run dev",
+    "dev:mobile": "npm --workspace=apps/mobile run start"
+  }
+}
