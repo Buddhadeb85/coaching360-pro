@@ -41,12 +41,15 @@ describe("COACHING360 PRO - Live GET /api/v1/attendance/summary DPDP 403 Isolati
 
 
   beforeEach(() => {
-    vi.spyOn(prisma.users, "findFirst").mockResolvedValue(null as never);
-    vi.spyOn(prisma.attendanceRecord, "findMany").mockResolvedValue([] as never);
     const anyPrisma = prisma as unknown as Record<string, any>;
     for (const modelKey of Object.keys(anyPrisma)) {
-      if (modelKey.toLowerCase().includes("parent") && anyPrisma[modelKey]?.findMany) {
-        vi.spyOn(anyPrisma[modelKey], "findMany").mockResolvedValue([] as never);
+      const delegate = anyPrisma[modelKey];
+      if (!delegate || typeof delegate !== "object") continue;
+      if (typeof delegate.findFirst === "function") {
+        vi.spyOn(delegate, "findFirst").mockResolvedValue(null as never);
+      }
+      if (typeof delegate.findMany === "function") {
+        vi.spyOn(delegate, "findMany").mockResolvedValue([] as never);
       }
     }
   });
@@ -74,8 +77,14 @@ describe("COACHING360 PRO - Live GET /api/v1/attendance/summary DPDP 403 Isolati
     });
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   afterAll(async () => {
     await new Promise<void>((resolve, reject) => {
+      const anyServer = server as any;
+      if (typeof anyServer.closeAllConnections === "function") anyServer.closeAllConnections();
       server.close((err) => (err ? reject(err) : resolve()));
     });
   });
