@@ -123,15 +123,7 @@ export function ParentsPortal({
           </div>
 
           <div className="c360-card">
-            <StudentAttendanceCard
-              {...({
-                token,
-                role: "PARENT",
-                studentId: selectedWardId || undefined,
-                linkedStudentIds: wardOptions,
-                onSelectStudent: handleSelectWard,
-              } as Record<string, unknown>)}
-            />
+            <StudentAttendanceCard token={token} studentId={selectedWardId || undefined} defaultDays={30} />
           </div>
         </>
       )}
@@ -140,15 +132,7 @@ export function ParentsPortal({
         <>
           <div style={{ fontSize: 19, fontWeight: 800 }}>Ward Attendance Breakdown</div>
           <div className="c360-card">
-            <StudentAttendanceCard
-              {...({
-                token,
-                role: "PARENT",
-                studentId: selectedWardId || undefined,
-                linkedStudentIds: wardOptions,
-                onSelectStudent: handleSelectWard,
-              } as Record<string, unknown>)}
-            />
+            <StudentAttendanceCard token={token} studentId={selectedWardId || undefined} defaultDays={30} />
           </div>
         </>
       )}
