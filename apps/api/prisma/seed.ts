@@ -95,24 +95,36 @@ async function main() {
     },
   });
 
-  await prisma.studentQuizAttempt.createMany({
-    skipDuplicates: true,
-    data: [
-      {
-        instituteId: institute.id,
-        branchId: branch.id,
-        studentId: student.id,
-        standard: '10',
-        subject: 'Physics',
-        topic: "Ohm's Law",
-        language: 'English',
-        score: 2,
-        totalQuestions: 5,
-        percentage: 40,
-        answersJson: [],
-      },
-    ],
+  const existingAttempt = await prisma.studentQuizAttempt.findFirst({
+    where: {
+      instituteId: institute.id,
+      studentId: student.id,
+      subject: 'Physics',
+      topic: "Ohm's Law",
+    },
+    select: { id: true },
   });
+
+  if (!existingAttempt) {
+    await prisma.studentQuizAttempt.createMany({
+      skipDuplicates: true,
+      data: [
+        {
+          instituteId: institute.id,
+          branchId: branch.id,
+          studentId: student.id,
+          standard: '10',
+          subject: 'Physics',
+          topic: "Ohm's Law",
+          language: 'English',
+          score: 2,
+          totalQuestions: 5,
+          percentage: 40,
+          answersJson: [],
+        },
+      ],
+    });
+  }
 
   console.log('Seed completed for student:', student.studentCode);
 }
