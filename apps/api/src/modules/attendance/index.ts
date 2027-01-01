@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { AuthRequest, requireRoles } from '../../middlewares/auth';
 import { enqueueLowAttendanceAlerts } from "./lowAttendanceAlertService";
+import { drainLowAttendanceAlerts } from "./lowAttendanceWorker";
 
 export const attendanceRouter = Router();
 
@@ -319,3 +320,19 @@ attendanceRouter.post(
     return res.status(200).json({ savedCount: saved.length, records: saved });
   }
 );
+
+attendanceRouter.post('/alerts/drain', requireRoles('SUPER_ADMIN', 'INSTITUTE_OWNER', 'INSTITUTE_ADMIN'), async (req: AuthRequest, res) => {
+  try {
+    const actorUserId = ((req.user as { userId?: string; sub?: string }).userId ?? (req.user as { sub?: string }).sub) || 'system';
+    const batchSize = Math.min(100, Math.max(1, Number(req.body?.batchSize) || 25));
+    const summary = await drainLowAttendanceAlerts({
+      instituteId: req.user!.instituteId,
+      actorUserId,
+      batchSize,
+    });
+    return res.json({ status: 'ok', summary });
+  } catch (err) {
+    console.error('Failed to drain low attendance alerts:', err);
+    return res.status(500).json({ error: 'Failed to drain attendance alerts.' });
+  }
+});
