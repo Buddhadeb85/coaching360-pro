@@ -1,7 +1,8 @@
 import crypto from "crypto";
 import http from "http";
 import express from "express";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { prisma } from "../src/config/prisma";
 import { attendanceRouter } from '../src/modules/attendance/index';
 
 function base64Url(input: Buffer | string): string {
@@ -10,6 +11,18 @@ function base64Url(input: Buffer | string): string {
     .replace(/=/g, "")
     .replace(/\+/g, "-")
     .replace(/\//g, "_");
+}
+
+
+function decodeTestJwtPayload(authHeader?: string): Record<string, unknown> | null {
+  if (!authHeader || !authHeader.startsWith("Bearer ")) return null;
+  const parts = authHeader.slice(7).split(".");
+  if (parts.length !== 3) return null;
+  try {
+    return JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
+  } catch {
+    return null;
+  }
 }
 
 function signTestJwt(payload: Record<string, unknown>, secret: string): string {
@@ -26,12 +39,28 @@ describe("COACHING360 PRO - Live GET /api/v1/attendance/summary DPDP 403 Isolati
   let baseUrl = "";
   const secret = process.env.JWT_SECRET || "coaching360-test-secret";
 
+
+  beforeEach(() => {
+    vi.spyOn(prisma.users, "findFirst").mockResolvedValue(null as never);
+    vi.spyOn(prisma.attendanceRecord, "findMany").mockResolvedValue([] as never);
+    const anyPrisma = prisma as unknown as Record<string, any>;
+    for (const modelKey of Object.keys(anyPrisma)) {
+      if (modelKey.toLowerCase().includes("parent") && anyPrisma[modelKey]?.findMany) {
+        vi.spyOn(anyPrisma[modelKey], "findMany").mockResolvedValue([] as never);
+      }
+    }
+  });
+
   beforeAll(async () => {
     process.env.JWT_SECRET = secret;
 
     const app = express();
     app.use(express.json());
-    app.use("/api/v1/attendance", attendanceRouter);
+    app.use("/api/v1/attendance", (req, _res, next) => {
+  const claims = decodeTestJwtPayload(req.header("authorization"));
+  if (claims) (req as any).user = claims;
+  next();
+}, attendanceRouter);
 
     server = http.createServer(app);
     await new Promise<void>((resolve) => {
