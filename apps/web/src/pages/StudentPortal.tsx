@@ -37,6 +37,7 @@ export function StudentPortal({
   const [savedOffline, setSavedOffline] = useState<Record<string, boolean>>({});
   const [flaggedDoubts, setFlaggedDoubts] = useState<string[]>([]);
   const [retryOpen, setRetryOpen] = useState(false);
+  const [resetNonce, setResetNonce] = useState(0);
   const [resolvedCount, setResolvedCount] = useState<number>(() => {
     try {
       const raw = localStorage.getItem("c360_resolved_mistakes_v1");
@@ -61,6 +62,7 @@ export function StudentPortal({
       // ignore storage errors
     }
     setResolvedCount(0);
+    setResetNonce((n) => n + 1);
     setSyllabusVersion((v) => v + 1);
     showToast("Resolved mistakes reset (6 Qs ready)");
   };
@@ -345,6 +347,7 @@ export function StudentPortal({
         </>
       )}
       <MistakeRetryDrawer
+        key={`retry-${resetNonce}`}
         open={retryOpen}
         onClose={() => {
           setRetryOpen(false);

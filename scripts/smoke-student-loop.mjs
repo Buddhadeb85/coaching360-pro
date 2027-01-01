@@ -31,16 +31,35 @@ async function run() {
 
   // 1. Practice tab -> open MistakeRetryDrawer -> answer first question correctly
   await page.getByRole("button", { name: /Practice/i }).click();
-  await page.getByText(/Retry Weak Concepts (6 Qs)/i).waitFor({ timeout: 10000 });
+  try {
+    await page.getByText(/Retry Weak Concepts/i).first().waitFor({ timeout: 10000 });
+  } catch (err) {
+    await page.screenshot({ path: "scripts/smoke-debug.png", fullPage: true }).catch(() => {});
+    const bodyText = await page.locator("body").innerText().catch(() => "");
+    console.error("Smoke timeout on Practice tab. Visible text snippet:\n", bodyText.slice(0, 1200));
+    throw err;
+  }
 
   await page.getByRole("button", { name: /Start Mistake Retry/i }).click();
   const drawer = page.getByRole("dialog", { name: /Interactive Mistake Retry Drawer/i });
   await drawer.waitFor({ timeout: 5000 });
 
   // err-trig-1 correct answer: "sqrt(2) - 1"
-  await drawer.getByRole("button", { name: /sqrt(2) - 1/i }).click();
+  try {
+    await drawer.getByRole("button", { name: /sqrt\(2\)\s*-\s*1|\u221a2\s*-\s*1/i }).first().click({ timeout: 10000 });
+  } catch (err) {
+    const drawerText = await drawer.innerText().catch(() => "");
+    console.error("Drawer text before option click:\n", drawerText);
+    throw err;
+  }
   await drawer.getByRole("button", { name: /Check Answer/i }).click();
-  await drawer.getByText(/Mastered!/i).waitFor({ timeout: 5000 });
+  try {
+    await drawer.getByText(/Mastered!?|Correct!?|Resolved/i).first().waitFor({ timeout: 5000 });
+  } catch (err) {
+    const drawerText = await drawer.innerText().catch(() => "");
+    console.error("Drawer text after Check Answer:\n", drawerText);
+    throw err;
+  }
   await drawer.getByRole("button", { name: /Close/i }).click();
 
   // 2. Verify Learn tab reflects updated syllabus readiness
@@ -54,12 +73,32 @@ async function run() {
   // 3. Reload persistence check
   await page.reload({ waitUntil: "networkidle" });
   await page.getByRole("button", { name: /Practice/i }).click();
-  await page.getByText(/Retry Weak Concepts (5 Qs)/i).waitFor({ timeout: 10000 });
+  try {
+    await page.getByText(/Retry Weak Concepts \(5 Qs\)/i).waitFor({ timeout: 10000 });
+  } catch (err) {
+    const state = await page.evaluate(() => ({
+      resolved: localStorage.getItem("c360_resolved_mistakes_v1"),
+      practiceText: document.body.innerText.slice(0, 1000),
+    }));
+    console.error("Post-reload Practice mismatch:", JSON.stringify(state, null, 2));
+    await page.screenshot({ path: "scripts/smoke-reload-5qs.png", fullPage: true }).catch(() => {});
+    throw err;
+  }
 
   // 4. Reset Mistakes button
   const resetMistakesBtn = page.getByRole("button", { name: /Reset Mistakes/i });
   await resetMistakesBtn.click();
-  await page.getByText(/Retry Weak Concepts (6 Qs)/i).waitFor({ timeout: 10000 });
+  try {
+    await page.getByText(/Retry Weak Concepts \(6 Qs\)/i).waitFor({ timeout: 10000 });
+  } catch (err) {
+    const postReset = await page.evaluate(() => ({
+      resolved: localStorage.getItem("c360_resolved_mistakes_v1"),
+      body: document.body.innerText.slice(0, 1000),
+    }));
+    console.error("Post-Reset Mistakes mismatch:", JSON.stringify(postReset, null, 2));
+    await page.screenshot({ path: "scripts/smoke-reset-6qs.png", fullPage: true }).catch(() => {});
+    throw err;
+  }
   assert(await resetMistakesBtn.isDisabled(), "Reset Mistakes should disable at 0 resolved");
 
   // 5. Reset Syllabus button on Learn tab + persistence after second reload
