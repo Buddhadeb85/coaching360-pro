@@ -13,9 +13,6 @@ jobs:
   api:
     name: API (tsc + vitest)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/api
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,26 +24,23 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Install dependencies
+      - name: Install workspace dependencies
         run: npm ci
 
       - name: Generate Prisma Client
         env:
           DATABASE_URL: mysql://root:password@127.0.0.1:3306/coaching360_pro
-        run: npx --no-install prisma generate
+        run: npm -w apps/api exec -- prisma generate
 
-      - name: Typecheck
-        run: npx --no-install tsc --noEmit
+      - name: Typecheck API
+        run: npm -w apps/api exec -- tsc --noEmit
 
       - name: Run Vitest suite
-        run: npx vitest run
+        run: npm -w apps/api exec -- vitest run
 
   web:
     name: Web (tsc + build)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/web
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -58,11 +52,11 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Install dependencies
+      - name: Install workspace dependencies
         run: npm ci
 
-      - name: Typecheck
-        run: npx --no-install tsc --noEmit
+      - name: Typecheck Web
+        run: npm -w apps/web exec -- tsc --noEmit
 
-      - name: Build
-        run: npm run build
+      - name: Build Web
+        run: npm -w apps/web run build
