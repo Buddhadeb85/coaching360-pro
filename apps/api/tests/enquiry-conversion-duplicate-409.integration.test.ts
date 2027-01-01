@@ -41,6 +41,17 @@ describe("COACHING360 PRO - Enquiry Conversion 409 DUPLICATE_STUDENT Integration
 
   beforeEach(() => {
     vi.spyOn(prisma.auditLog, "create").mockResolvedValue({ id: "aud_adm_1" } as never);
+    const anyPrisma = prisma as unknown as Record<string, any>;
+    for (const modelKey of Object.keys(anyPrisma)) {
+      const delegate = anyPrisma[modelKey];
+      if (!delegate || typeof delegate !== "object") continue;
+      if (typeof delegate.findFirst === "function") {
+        vi.spyOn(delegate, "findFirst").mockResolvedValue(null as never);
+      }
+      if (typeof delegate.findMany === "function") {
+        vi.spyOn(delegate, "findMany").mockResolvedValue([] as never);
+      }
+    }
   });
 
   afterEach(() => {
@@ -113,6 +124,13 @@ describe("COACHING360 PRO - Enquiry Conversion 409 DUPLICATE_STUDENT Integration
       },
     };
 
+    vi.spyOn(prisma.enquiry, "findFirst").mockResolvedValue({
+      id: "enq_1",
+      instituteId: "inst_1",
+      studentName: "Aarav Das",
+      phone: "919609094724",
+      status: "NEW",
+    } as never);
     vi.spyOn(prisma, "$transaction").mockImplementation(
       (async (cb: (client: typeof tx) => Promise<any>) => cb(tx)) as never
     );
@@ -132,8 +150,9 @@ describe("COACHING360 PRO - Enquiry Conversion 409 DUPLICATE_STUDENT Integration
         Authorization: `Bearer ${adminToken}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ dob: "2012-04-15" }),
-    });
+      body: JSON.stringify({ dob: "2012-04-15", parentId: "par_1", batchId: "bat_1" }),
+        signal: AbortSignal.timeout(2000),
+      });
 
     expect(res.status).toBe(409);
     const body = await res.json();
@@ -168,6 +187,13 @@ describe("COACHING360 PRO - Enquiry Conversion 409 DUPLICATE_STUDENT Integration
       },
     };
 
+    vi.spyOn(prisma.enquiry, "findFirst").mockResolvedValue({
+      id: "enq_1",
+      instituteId: "inst_1",
+      studentName: "Aarav Das",
+      phone: "919609094724",
+      status: "NEW",
+    } as never);
     vi.spyOn(prisma, "$transaction").mockImplementation(
       (async (cb: (client: typeof tx) => Promise<any>) => cb(tx)) as never
     );
@@ -187,8 +213,9 @@ describe("COACHING360 PRO - Enquiry Conversion 409 DUPLICATE_STUDENT Integration
         Authorization: `Bearer ${adminToken}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ dob: "2013-06-10" }),
-    });
+      body: JSON.stringify({ dob: "2013-06-10", parentId: "par_2", batchId: "bat_1" }),
+        signal: AbortSignal.timeout(2000),
+      });
 
     expect([200, 201]).toContain(res.status);
     expect(tx.student.create).toHaveBeenCalledTimes(1);
