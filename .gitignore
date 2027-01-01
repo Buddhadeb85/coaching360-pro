@@ -4,3 +4,5 @@ build/
 .expo/
 .env
 *.log
+
+scripts/*.png
