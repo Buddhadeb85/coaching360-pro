@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import http from "http";
 import express from "express";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi, afterEach } from "vitest";
 import { prisma } from "../src/config/prisma";
 import { attendanceRouter } from '../src/modules/attendance/index';
 
