@@ -6,6 +6,7 @@ import { API_BASE_URL } from "./api/feesApi";
 import { StudentAttendanceCard } from "./components/StudentAttendanceCard";
 import { StudentPortal } from "./pages/StudentPortal";
 import { ParentsPortal } from "./pages/ParentsPortal";
+import { AdminPortal } from "./pages/AdminPortal";
 
 type NavSection = "fees" | "batches" | "attendance";
 
@@ -100,6 +101,17 @@ export function App() {
         parentId={typeof claims?.sub === "string" ? claims.sub : undefined}
         parentName={studentName}
         linkedStudentIds={linkedStudentIds}
+        onLogout={handleLogout}
+      />
+    );
+  }
+
+  if (token && role !== "STUDENT" && role !== "PARENT") {
+    return (
+      <AdminPortal
+        token={token}
+        adminName={studentName}
+        roleLabel={role || "Admin"}
         onLogout={handleLogout}
       />
     );
