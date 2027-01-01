@@ -23,7 +23,12 @@ function normalizeRole(raw: unknown, fallback: PortalRole): PortalRole {
   if (val === "STUDENT" || val === "PARENT" || val === "ADMIN" || val === "OWNER") {
     return val;
   }
-  if (val === "TEACHER" || val === "FACULTY") return "ADMIN";
+  if (val === "INSTITUTE_ADMIN" || val === "SUPER_ADMIN" || val === "TEACHER" || val === "FACULTY") {
+    return "ADMIN";
+  }
+  if (val === "INSTITUTE_OWNER") {
+    return "OWNER";
+  }
   return fallback;
 }
 
