@@ -125,7 +125,7 @@ export function RoleLoginLanding({
             One Academic Command Center for Boards, Foundations &amp; Coaching Centers
           </h1>
           <p style={{ margin: 0, fontSize: 13, color: "var(--c360-muted)", lineHeight: 1.55 }}>
-            Sign in with your assigned role to open your workspace?students drill mistakes, parents track readiness,
+            Sign in with your assigned role to open your workspace ? students drill mistakes, parents track readiness,
             teachers manage batches, and owners monitor center growth.
           </p>
 

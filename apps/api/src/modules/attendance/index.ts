@@ -23,15 +23,15 @@ async function resolveAllowedStudentIds(req: AuthRequest): Promise<string[] | nu
     return null;
   }
 
-  const userRecord = await prisma.users.findFirst({
-    where: { id: actorId, instituteId: req.user!.instituteId },
-    select: { id: true, studentId: true },
+  const userRecord = await prisma.student.findFirst({
+    where: { userId: actorId, instituteId: req.user!.instituteId, deletedAt: null },
+    select: { id: true },
   });
 
   if (role === 'STUDENT') {
     const ownId =
       (req.user as { studentId?: string } | undefined)?.studentId ||
-      userRecord?.studentId ||
+      userRecord?.id ||
       actorId;
     return [ownId];
   }
