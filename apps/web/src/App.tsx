@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { RoleLoginLanding, PortalRole } from "./components/RoleLoginLanding";
 import { StudentPortal } from "./pages/StudentPortal";
+import { ParentsPortal } from "./pages/ParentsPortal";
+import { AdminPortal } from "./pages/AdminPortal";
+import { OwnerCommand } from "./pages/OwnerCommand";
 
 const SESSION_KEY = "c360_auth_session_v1";
 const API_BASE = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_URL || "http://127.0.0.1:4000";
@@ -109,6 +112,37 @@ export function App() {
         onSubmitLogin={handleLogin}
         loading={loading}
         errorMessage={errorMessage}
+      />
+    );
+  }
+
+  const role = String(session.role || "").toUpperCase();
+  if (role === "PARENT") {
+    return (
+      <ParentsPortal
+        token={session.token || "offline-demo-token"}
+        parentName={session.name || session.email}
+        onLogout={handleLogout}
+      />
+    );
+  }
+
+  if ((role === "INSTITUTE_ADMIN" || role === "ADMIN")) {
+    return (
+      <AdminPortal
+        token={session.token || "offline-demo-token"}
+        adminName={session.name || session.email}
+        onLogout={handleLogout}
+      />
+    );
+  }
+
+  if ((role === "INSTITUTE_OWNER" || role === "OWNER")) {
+    return (
+      <OwnerCommand
+        token={session.token || "offline-demo-token"}
+        ownerName={session.name || session.email}
+        onLogout={handleLogout}
       />
     );
   }

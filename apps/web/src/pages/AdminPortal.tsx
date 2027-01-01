@@ -1,185 +1,89 @@
-import React, { useState } from "react";
-import { API_BASE_URL } from "../api/feesApi";
-import {
-  AppShell,
-  KpiStrip,
-  StatusPill,
-} from "../components/ui/PortalPrimitives";
-import { FeesConsole } from "./FeesConsole";
-import { BatchesConsole } from "./BatchesConsole";
-import { AttendanceConsole } from "./AttendanceConsole";
+import React, { useEffect, useState } from "react";
 
-type AdminTab = "overview" | "fees" | "batches" | "attendance";
-
-export function AdminPortal({
-  token,
-  adminName = "Institute Owner",
-  roleLabel = "Admin",
-  onLogout,
-}: {
+interface AdminPortalProps {
   token: string;
-  adminName?: string;
-  roleLabel?: string;
-  onLogout?: () => void;
-}) {
-  const [tab, setTab] = useState<AdminTab>("overview");
-  const [toast, setToast] = useState<string | null>(null);
-  const [draining, setDraining] = useState(false);
-  const [drainResult, setDrainResult] = useState<string | null>(null);
-  const [drainError, setDrainError] = useState<string | null>(null);
+  adminName: string;
+  onLogout: () => void;
+}
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => setToast(null), 2400);
-  };
+interface StudentRow {
+  id: string;
+  studentCode?: string;
+  fullName?: string;
+  standard?: string;
+}
 
-  const handleDrainAlerts = async () => {
-    setDraining(true);
-    setDrainError(null);
-    try {
-      const res = await fetch(`${API_BASE_URL}/attendance/alerts/drain`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || `Drain failed (HTTP ${res.status})`);
+const API_BASE = (import.meta as { env?: Record<string, string> }).env?.VITE_API_URL || "http://localhost:4000";
+
+export function AdminPortal({ token, adminName, onLogout }: AdminPortalProps) {
+  const [students, setStudents] = useState<StudentRow[]>([]);
+  const [statusMsg, setStatusMsg] = useState<string>("Loading directory...");
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/students`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) throw new Error(`Students fetch failed (${res.status})`);
+        const data = await res.json();
+        const rows = Array.isArray(data) ? data : Array.isArray(data?.students) ? data.students : [];
+        if (!cancelled) {
+          setStudents(rows);
+          setStatusMsg(`${rows.length} active student record(s)`);
+        }
+      } catch (err) {
+        if (!cancelled) setStatusMsg(err instanceof Error ? err.message : "Failed to load students.");
       }
-      setDrainResult(JSON.stringify(data, null, 2));
-      showToast("Alerts queue drained");
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to drain alerts";
-      setDrainError(msg);
-      showToast(msg);
-    } finally {
-      setDraining(false);
     }
-  };
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   return (
-    <AppShell<AdminTab>
-      roleLabel={roleLabel}
-      activeTab={tab}
-      onTabChange={setTab}
-      toast={toast}
-      tabs={[
-        { key: "overview", label: "Overview" },
-        { key: "fees", label: "Fees" },
-        { key: "batches", label: "Batches" },
-        { key: "attendance", label: "Attendance" },
-      ]}
-    >
-      {tab === "overview" && (
-        <>
-          <div className="c360-hero">
-            <div>
-              <div style={{ fontSize: 12, opacity: 0.85 }}>Institute Operations</div>
-              <div style={{ fontSize: 20, fontWeight: 800, marginTop: 2 }}>
-                {adminName}
-              </div>
-              <div style={{ fontSize: 11, opacity: 0.9, marginTop: 4 }}>
-                RBAC-protected console ? Fees, Batches, Attendance &amp; Alerts
-              </div>
-            </div>
-            <StatusPill label="Live API" tone="emerald" />
-          </div>
-
-          <KpiStrip
-            items={[
-              { value: "75%", label: "Alert Floor", accentColor: "#dc2626" },
-              { value: "24h", label: "Dedupe TTL", accentColor: "#4f46e5" },
-              { value: "409", label: "Dup Guard", accentColor: "#10b981" },
-            ]}
-          />
-
-          <div className="c360-card">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <strong style={{ fontSize: 14 }}>Low-Attendance Alert Queue</strong>
-              <StatusPill label="Worker" tone="indigo" />
-            </div>
-            <p style={{ fontSize: 12, color: "var(--c360-muted)", margin: "6px 0 12px" }}>
-              Trigger <code>POST /api/v1/attendance/alerts/drain</code> to process pending retries and dead-letter checks.
-            </p>
-            <button
-              type="button"
-              className="c360-btn-primary"
-              disabled={draining}
-              onClick={handleDrainAlerts}
-            >
-              {draining ? "Draining Queue..." : "Drain Alerts Queue"}
-            </button>
-
-            {drainError && (
-              <div className="c360-alert-banner" role="alert" style={{ marginTop: 10 }}>
-                {drainError}
-              </div>
-            )}
-
-            {drainResult && (
-              <pre
-                style={{
-                  marginTop: 10,
-                  background: "#0f172a",
-                  color: "#e2e8f0",
-                  padding: 12,
-                  borderRadius: 10,
-                  fontSize: 11,
-                  overflowX: "auto",
-                }}
-              >
-                {drainResult}
-              </pre>
-            )}
-          </div>
-
-          <div className="c360-card" style={{ padding: 0, overflow: "hidden" }}>
-            <button type="button" className="c360-list-btn" onClick={() => setTab("fees")}>
-              <span>Open Fees &amp; Trial Balance</span>
-              <span>?</span>
-            </button>
-            <button type="button" className="c360-list-btn" onClick={() => setTab("batches")}>
-              <span>Open Batches &amp; Conflict Check</span>
-              <span>?</span>
-            </button>
-            <button type="button" className="c360-list-btn" onClick={() => setTab("attendance")}>
-              <span>Open Bulk Attendance &amp; CSV</span>
-              <span>?</span>
-            </button>
-            {onLogout && (
-              <button
-                type="button"
-                className="c360-list-btn"
-                style={{ color: "var(--c360-danger)" }}
-                onClick={onLogout}
-              >
-                <span>Sign Out</span>
-                <span>?</span>
-              </button>
-            )}
-          </div>
-        </>
-      )}
-
-      {tab === "fees" && (
-        <div className="c360-card">
-          <FeesConsole token={token} />
+    <div style={{ maxWidth: 1080, margin: "24px auto", padding: "0 16px", fontFamily: "system-ui, sans-serif" }}>
+      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+        <div>
+          <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.6, color: "#475569" }}>COACHING360 PRO</div>
+          <h1 style={{ margin: "2px 0 0", fontSize: 22 }}>Institute Admin — {adminName}</h1>
         </div>
-      )}
+        <button type="button" onClick={onLogout} style={{ padding: "8px 14px", cursor: "pointer" }}>
+          Sign Out
+        </button>
+      </header>
 
-      {tab === "batches" && (
-        <div className="c360-card">
-          <BatchesConsole token={token} />
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 12, marginBottom: 16 }}>
+        <div style={{ border: "1px solid #cbd5e1", borderRadius: 10, padding: 14, background: "#fff" }}>
+          <div style={{ fontSize: 12, color: "#64748b" }}>Directory Status</div>
+          <div style={{ fontSize: 18, fontWeight: 700, marginTop: 4 }}>{statusMsg}</div>
         </div>
-      )}
+        <div style={{ border: "1px solid #cbd5e1", borderRadius: 10, padding: 14, background: "#fff" }}>
+          <div style={{ fontSize: 12, color: "#64748b" }}>Operations</div>
+          <div style={{ fontSize: 14, marginTop: 6 }}>Batches • Attendance • Admissions</div>
+        </div>
+        <div style={{ border: "1px solid #cbd5e1", borderRadius: 10, padding: 14, background: "#fff" }}>
+          <div style={{ fontSize: 12, color: "#64748b" }}>Compliance</div>
+          <div style={{ fontSize: 14, marginTop: 6 }}>DPDP & Fee Ledger Ready</div>
+        </div>
+      </div>
 
-      {tab === "attendance" && (
-        <div className="c360-card">
-          <AttendanceConsole token={token} />
-        </div>
-      )}
-    </AppShell>
+      <section style={{ border: "1px solid #cbd5e1", borderRadius: 10, padding: 16, background: "#fff" }}>
+        <h2 style={{ margin: "0 0 10px", fontSize: 16 }}>Students Directory</h2>
+        {students.slice(0, 15).map((st) => (
+          <div
+            key={st.id}
+            style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderTop: "1px solid #e2e8f0" }}
+          >
+            <span>{st.fullName || st.id}</span>
+            <span style={{ color: "#64748b" }}>
+              {st.studentCode || ""} {st.standard ? `• Std ${st.standard}` : ""}
+            </span>
+          </div>
+        ))}
+      </section>
+    </div>
   );
 }
