@@ -37,7 +37,16 @@ export function StudentPortal({
   const [savedOffline, setSavedOffline] = useState<Record<string, boolean>>({});
   const [flaggedDoubts, setFlaggedDoubts] = useState<string[]>([]);
   const [retryOpen, setRetryOpen] = useState(false);
-  const [resolvedCount, setResolvedCount] = useState(0);
+  const [resolvedCount, setResolvedCount] = useState<number>(() => {
+    try {
+      const raw = localStorage.getItem("c360_resolved_mistakes_v1");
+      if (!raw) return 0;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string").length : 0;
+    } catch {
+      return 0;
+    }
+  });
   const [syllabusVersion, setSyllabusVersion] = useState(0);
 
   const showToast = (msg: string) => {
