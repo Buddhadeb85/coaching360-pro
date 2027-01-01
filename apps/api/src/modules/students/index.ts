@@ -64,3 +64,57 @@ studentsRouter.get('/mobile/dashboard', async (req: AuthRequest, res) => {
     recentQuizzes,
   });
 });
+
+studentsRouter.delete('/:id', async (req: AuthRequest, res) => {
+  const authUser = req.user!;
+  const allowedRoles = new Set(['ADMIN', 'SUPER_ADMIN', 'INSTITUTE_ADMIN', 'MANAGER', 'STAFF']);
+  if (!allowedRoles.has(String(authUser.role || '').toUpperCase())) {
+    return res.status(403).json({ error: 'Forbidden: insufficient permissions to archive students.' });
+  }
+
+  const studentId = String(req.params.id || '').trim();
+  if (!studentId) {
+    return res.status(400).json({ error: 'Student id is required.' });
+  }
+
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const existing = await tx.student.findFirst({
+        where: { id: studentId, instituteId: authUser.instituteId },
+        select: { id: true, fullName: true, deletedAt: true },
+      });
+
+      if (!existing) {
+        return { status: 404 as const, body: { error: 'Student not found.' } };
+      }
+
+      if (existing.deletedAt) {
+        return { status: 409 as const, body: { error: 'Student is already archived.', code: 'STUDENT_ALREADY_DELETED' } };
+      }
+
+      const deletedAt = new Date();
+      await tx.student.update({
+        where: { id: existing.id },
+        data: { deletedAt },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          instituteId: authUser.instituteId,
+          actorUserId: authUser.userId,
+          action: 'STUDENT_SOFT_DELETED',
+          entityType: 'Student',
+          entityId: existing.id,
+          metadataJson: JSON.stringify({ fullName: existing.fullName, deletedAt: deletedAt.toISOString() }),
+        },
+      });
+
+      return { status: 200 as const, body: { id: existing.id, deletedAt } };
+    });
+
+    return res.status(result.status).json(result.body);
+  } catch (err) {
+    console.error('Failed to soft-delete student:', err);
+    return res.status(500).json({ error: 'Failed to archive student.' });
+  }
+});
