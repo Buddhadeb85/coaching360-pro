@@ -78,7 +78,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          npm -w apps/api run dev > /tmp/c360-api.log 2>&1 &
+          npx -w apps/api tsx src/server.ts > /tmp/c360-api.log 2>&1 &
           API_PID=$!
 
           npm -w apps/web run dev -- --host 127.0.0.1 --port 5173 > /tmp/c360-web.log 2>&1 &
@@ -91,7 +91,7 @@ jobs:
 
           echo "Waiting for API (:4000)..."
           for i in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:4000/api/v1/health >/dev/null 2>&1 || curl -sf http://127.0.0.1:4000/health >/dev/null 2>&1; then
+            if curl -sf http://127.0.0.1:4000/health >/dev/null 2>&1 || curl -sf http://127.0.0.1:4000/health >/dev/null 2>&1; then
               break
             fi
             sleep 1
