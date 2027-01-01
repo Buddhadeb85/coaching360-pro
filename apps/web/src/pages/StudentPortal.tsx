@@ -321,6 +321,14 @@ export function StudentPortal({
           </div>
         </>
       )}
+      <MistakeRetryDrawer
+        open={retryOpen}
+        onClose={() => {
+          setRetryOpen(false);
+          setSyllabusVersion((v) => v + 1);
+        }}
+        onResolvedChange={(count) => setResolvedCount(count)}
+      />
     </AppShell>
   );
 }
