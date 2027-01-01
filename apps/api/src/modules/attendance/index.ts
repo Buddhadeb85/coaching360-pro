@@ -37,11 +37,18 @@ async function resolveAllowedStudentIds(req: AuthRequest): Promise<string[] | nu
   }
 
   if (role === 'PARENT') {
+    const parentProfile = await prisma.parent
+      .findFirst({
+        where: { userId: actorId, instituteId: req.user!.instituteId },
+        select: { id: true },
+      })
+      .catch(() => null);
+    const parentFilterId = parentProfile?.id ?? actorId;
     const links = await prisma.student
       .findMany({
         where: {
           instituteId: req.user!.instituteId,
-          parentId: actorId,
+          parentId: parentFilterId,
         },
         select: { id: true },
       })

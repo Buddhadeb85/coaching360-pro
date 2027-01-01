@@ -20,7 +20,7 @@ export function StudentPortal({
   studentId,
   studentName = "Aarav Sen",
   rollCode = "C360-2026-0142",
-  batchLabel = "Standard 10 ? Science & Math Batch A",
+  batchLabel = "Standard 10 • Science & Math Batch A",
   onLogout,
 }: {
   token: string;
@@ -83,8 +83,7 @@ export function StudentPortal({
   }, [token, studentId]);
 
   const matchedStudent =
-    (studentId
-      ? summary?.students?.find((s) => s.studentId === studentId)
+    (studentId ? summary?.students?.find((s) => s.studentId === studentId)
       : summary?.students?.[0]) ?? undefined;
   const pct =
     typeof matchedStudent?.attendancePct === "number"
@@ -178,8 +177,8 @@ export function StudentPortal({
               subject="Mathematics"
               statusLabel="Live Now"
               statusTone="danger"
-              title="Quadratic Equations ? Word Problems"
-              meta="Prof. S. Mukherjee ? 04:30 PM ? 05:45 PM ? Live Online"
+              title="Quadratic Equations • Word Problems"
+              meta="Prof. S. Mukherjee • 04:30 PM – 05:45 PM • Live Online"
               actionLabel="Join Live Class"
               actionDanger
               onAction={() => showToast("Joining Live Class: Mathematics...")}
@@ -188,8 +187,8 @@ export function StudentPortal({
               subject="Physics"
               statusLabel="Upcoming"
               statusTone="indigo"
-              title="Light ? Reflection & Refraction"
-              meta="Dr. R. Dasgupta ? 06:00 PM ? 07:15 PM ? Classroom"
+              title="Light • Reflection & Refraction"
+              meta="Dr. R. Dasgupta • 06:00 PM – 07:15 PM • Classroom"
               secondaryActionLabel="Flag Doubt"
               onSecondaryAction={() => flagDoubt("Ray Diagrams")}
             />
@@ -198,7 +197,7 @@ export function StudentPortal({
               statusLabel="Completed"
               statusTone="slate"
               title="Active & Passive Voice Practice"
-              meta="Ms. P. Roy ? 08:00 AM ? 09:00 AM ? 3-bullet recap ready"
+              meta="Ms. P. Roy • 08:00 AM – 09:00 AM • 3-bullet recap ready"
               secondaryActionLabel={
                 flaggedDoubts.includes("Passive Voice") ? "Doubt Flagged" : "Flag Doubt"
               }
@@ -214,23 +213,23 @@ export function StudentPortal({
           <SyllabusReadinessCard key={syllabusVersion} defaultStandard={10} />
 
           <ResourceRow
-            eyebrow="Mathematics ? PDF Note"
+            eyebrow="Mathematics • PDF Note"
             title="Ch 4: Quadratic Equations Formula Sheet"
-            meta="1.8 MB ? Offline-ready"
+            meta="1.8 MB • Offline-ready"
             actionLabel={savedOffline["m1"] ? "Saved" : "Save"}
             onAction={() => toggleOfflinePack("m1", "Quadratic Formula Sheet")}
           />
           <ResourceRow
-            eyebrow="Physics ? Video Lecture"
+            eyebrow="Physics • Video Lecture"
             title="Ray Diagrams Explained Simply"
-            meta="24 mins ? Summary notes attached"
+            meta="24 mins • Summary notes attached"
             actionLabel={savedOffline["p1"] ? "Saved" : "Save"}
             onAction={() => toggleOfflinePack("p1", "Ray Diagrams Lecture")}
           />
           <ResourceRow
-            eyebrow="Chemistry ? PDF Note"
+            eyebrow="Chemistry • PDF Note"
             title="Acids, Bases & Salts Revision Notes"
-            meta="2.4 MB ? Offline-ready"
+            meta="2.4 MB • Offline-ready"
             actionLabel={savedOffline["c1"] ? "Saved" : "Save"}
             onAction={() => toggleOfflinePack("c1", "Acids & Bases Notes")}
           />
@@ -261,16 +260,16 @@ export function StudentPortal({
           </div>
 
           <ResourceRow
-            eyebrow="Mathematics ? Timed Quiz"
-            title="Weekly MCQ Test ? Trigonometry"
-            meta="15 Qs ? Explanations after submit"
+            eyebrow="Mathematics • Timed Quiz"
+            title="Weekly MCQ Test — Trigonometry"
+            meta="15 Qs • Explanations after submit"
             actionLabel="Start"
             onAction={() => showToast("Starting Trigonometry Quiz...")}
           />
           <ResourceRow
-            eyebrow="Physics ? Concept Check"
+            eyebrow="Physics • Concept Check"
             title="Mirror & Lens Numericals"
-            meta="10 Qs ? Weak area focus"
+            meta="10 Qs • Weak area focus"
             actionLabel="Start"
             onAction={() => showToast("Starting Mirror & Lens Drill...")}
           />

@@ -22,6 +22,19 @@ async function main() {
   });
 
   await prisma.users.upsert({
+    where: { email: 'admin.demo@coaching360.local' },
+    update: {},
+    create: {
+      instituteId: institute.id,
+      branchId: branch.id,
+      fullName: 'Academic Admin',
+      email: 'admin.demo@coaching360.local',
+      passwordHash: hashPassword('Admin@1234'),
+      role: 'INSTITUTE_ADMIN',
+    },
+  });
+
+  await prisma.users.upsert({
     where: { email: 'owner@coaching360.local' },
     update: {},
     create: {
