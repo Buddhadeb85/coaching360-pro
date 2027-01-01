@@ -3,6 +3,7 @@ import {
   AttendanceSummaryResponse,
   fetchAttendanceSummary,
 } from "../api/attendanceApi";
+import { SyllabusReadinessCard } from "../components/SyllabusReadinessCard";
 import {
   AppShell,
   KpiStrip,
@@ -184,18 +185,7 @@ export function StudentPortal({
       {tab === "learn" && (
         <>
           <div style={{ fontSize: 19, fontWeight: 800 }}>Syllabus & Offline Study Packs</div>
-          <div className="c360-card">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <strong style={{ fontSize: 13 }}>Term Readiness</strong>
-              <StatusPill label="68% Done" tone="indigo" />
-            </div>
-            <div className="c360-progress-track">
-              <div className="c360-progress-fill" style={{ width: "68%" }} />
-            </div>
-            <div style={{ fontSize: 12, color: "var(--c360-muted)", marginTop: 8 }}>
-              Next high-weightage focus: <strong>Trigonometry Identities</strong>
-            </div>
-          </div>
+          <SyllabusReadinessCard defaultStandard={10} />
 
           <ResourceRow
             eyebrow="Mathematics ? PDF Note"
