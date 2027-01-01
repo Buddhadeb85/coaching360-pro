@@ -35,6 +35,7 @@ async function assertSmokePrerequisites({ webUrl, apiBase }) {
 
 
 const WEB_URL = process.env.C360_WEB_URL || "http://127.0.0.1:5173";
+const API_BASE = process.env.VITE_API_URL || "http://127.0.0.1:4000";
 const EMAIL = process.env.C360_STUDENT_EMAIL || "student.demo@coaching360.local";
 const PASSWORD = process.env.C360_STUDENT_PASSWORD || "";
 
@@ -43,6 +44,8 @@ function assert(cond, msg) {
 }
 
 async function run() {
+  await assertSmokePrerequisites({ webUrl: WEB_URL, apiBase: API_BASE });
+
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const failedRequests = [];
