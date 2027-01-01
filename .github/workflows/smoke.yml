@@ -11,7 +11,7 @@ concurrency:
 
 env:
   NODE_ENV: test
-  DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/coaching360_test
+  DATABASE_URL: mysql://root:root@127.0.0.1:3306/coaching360_test
   JWT_SECRET: ci-smoke-jwt-secret-change-in-prod
   VITE_API_URL: http://127.0.0.1:4000
   C360_WEB_URL: http://127.0.0.1:5173
@@ -30,16 +30,15 @@ jobs:
     timeout-minutes: 15
 
     services:
-      postgres:
-        image: postgres:16-alpine
+      mariadb:
+        image: mariadb:11
         env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: coaching360_test
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: coaching360_test
         ports:
-          - 5432:5432
+          - 3306:3306
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "mariadb-admin ping -h 127.0.0.1 -u root -proot"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
