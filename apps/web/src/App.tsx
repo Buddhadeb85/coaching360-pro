@@ -128,7 +128,11 @@ export function App() {
             Sign Out
           </button>
         </div>
-        <StudentPortal />
+        <StudentPortal
+          token={session.token || "offline-demo-token"}
+          studentName={session.name || session.email}
+          onLogout={handleLogout}
+        />
       </div>
     );
   }
