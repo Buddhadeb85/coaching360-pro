@@ -216,7 +216,7 @@ export function StudentPortal({
           <div style={{ fontSize: 19, fontWeight: 800 }}>Error Notebook & Drills</div>
           <div className="c360-card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <strong style={{ fontSize: 14 }}>Retry Weak Concepts (6 Qs)</strong>
+              <strong style={{ fontSize: 14 }}>Retry Weak Concepts ({Math.max(0, 6 - resolvedCount)} Qs)</strong>
               <StatusPill label="Due in 24h" tone="danger" />
             </div>
             <p style={{ fontSize: 12, color: "var(--c360-muted)", margin: "6px 0 12px" }}>
